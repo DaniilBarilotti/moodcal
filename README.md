@@ -4,7 +4,8 @@
 **свои собственные отметки** (спорт, друзья, работа — что важно именно тебе), а статистика покажет,
 что на самом деле влияет на дни.
 
-Работает как сайт и как Telegram Mini App.
+Работает как сайт и как Telegram Mini App, на русском и английском (язык берётся из браузера
+или Telegram, переключатель RU / EN — вверху страницы).
 
 ## Где хранятся данные
 
@@ -24,6 +25,7 @@
 index.html, style.css, app.js   сайт
 config.js                       адрес и publishable key Supabase
 tg.js                           режим Telegram Mini App (тема, облако Telegram)
+i18n.js                         тексты на русском и английском
 api/telegram.js                 вебхук бота (Vercel Function): отвечает на /start и /help
 tools/telegram-setup.cjs        настройка бота: имя, описания, команды, кнопка меню, вебхук
 supabase/schema.sql             таблица и правила доступа

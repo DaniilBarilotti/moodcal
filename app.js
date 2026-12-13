@@ -22,7 +22,9 @@
     return new Date(y, m - 1, d);
   };
   const avg = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
-  const f1 = x => x.toFixed(1).replace('.', ',');
+  const I = window.MOOD_I18N;
+  const tr = I.t;
+  const f1 = x => x.toFixed(1).replace('.', tr('decimal'));
   // bedtime as minutes, where 00:00–11:59 counts as "after midnight" (the next day)
   const bedMinutes = s => {
     const [h, m] = s.split(':').map(Number);
@@ -34,73 +36,24 @@
   };
   const fmtHours = x => {
     const t = Math.round(x * 60);
-    return Math.floor(t / 60) + ' ч' + (t % 60 ? ' ' + (t % 60) + ' мин' : '');
+    return tr('hours', Math.floor(t / 60), t % 60);
   };
-  const plural = (n, one, few, many) => {
-    const a = n % 10,
-      b = n % 100;
-    if (a === 1 && b !== 11) return one;
-    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
-    return many;
-  };
-
-  const MOODS = ['Ужасно', 'Плохо', 'Нормально', 'Хорошо', 'Отлично'];
-  const MON = [
-    'Январь',
-    'Февраль',
-    'Март',
-    'Апрель',
-    'Май',
-    'Июнь',
-    'Июль',
-    'Август',
-    'Сентябрь',
-    'Октябрь',
-    'Ноябрь',
-    'Декабрь'
-  ];
-  const MONG = [
-    'января',
-    'февраля',
-    'марта',
-    'апреля',
-    'мая',
-    'июня',
-    'июля',
-    'августа',
-    'сентября',
-    'октября',
-    'ноября',
-    'декабря'
-  ];
-  const WDF = ['понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота', 'воскресенье'];
-  const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-  // ideas offered to a new person; nothing is added until they tap it
-  const SUGGESTED = [
-    'Работа',
-    'Учёба',
-    'Спорт',
-    'Друзья',
-    'Семья',
-    'Прогулка',
-    'Отдых',
-    'Хобби',
-    'Чтение',
-    'Игры',
-    'Свидание',
-    'Путешествие',
-    'Медитация',
-    'Уборка',
-    'Стресс',
-    'Болезнь',
-    'Алкоголь',
-    'Плохая погода'
-  ];
-  const FIELDS = [
-    ['e', 'Энергия', 'Шкала от 1 до 5'],
-    ['s', 'Сколько спал', 'Часы и минуты сна'],
-    ['b', 'Во сколько лёг', 'Время отбоя']
-  ];
+  // words of the current language (i18n.js); filled again when the language changes
+  let MOODS, MON, MONG, WDF, WD, SUGGESTED, FIELDS;
+  function loadWords() {
+    [MOODS, MON, MONG, WDF, WD, SUGGESTED] = [
+      'moods',
+      'months',
+      'monthsOf',
+      'weekdays',
+      'wd',
+      'suggested'
+    ].map(k => tr(k));
+    const f = tr('fields');
+    FIELDS = ['e', 's', 'b'].map(k => [k, ...f[k]]);
+  }
+  loadWords();
+  const FIELD_KEYS = ['e', 's', 'b'];
   const STORE = 'moodcal.v2';
   const MAX_TAGS = 80;
   const MAX_TAG_LEN = 24;
@@ -169,7 +122,7 @@
     if (Array.isArray(raw.tags))
       s.tags = [...new Set(raw.tags.map(cleanTag).filter(Boolean))].slice(0, MAX_TAGS);
     if (raw.fields && typeof raw.fields === 'object')
-      for (const [f] of FIELDS) if (raw.fields[f] === false) s.fields[f] = false;
+      for (const f of FIELD_KEYS) if (raw.fields[f] === false) s.fields[f] = false;
     return s;
   }
 
@@ -213,23 +166,22 @@
     dirty = false,
     lastPull = 0;
 
+  // text: a key of i18n.js, so the line can be redrawn in another language
+  let lastStatus = [];
   function setStatus(text, bad = false, retry = false) {
+    lastStatus = [text, bad, retry];
     const el = $('#st');
     el.className = 'status' + (bad ? ' bad' : '');
-    el.textContent = text + ' ';
+    el.textContent = tr(text) + ' ';
     if (retry) {
       const b = document.createElement('button');
-      b.textContent = 'Повторить';
+      b.textContent = tr('retry');
       b.onclick = () => (linked ? pushNow() : pull());
       el.appendChild(b);
     }
   }
   function localStatus() {
-    if (sb)
-      setStatus(
-        'Записи сейчас хранятся только в этом браузере. Войди, чтобы не потерять их и видеть на всех устройствах.'
-      );
-    else setStatus('Записи хранятся только в этом браузере.');
+    setStatus(sb ? 'localWithAccounts' : 'localOnly');
   }
 
   // the server copy and this browser's copy become one
@@ -258,12 +210,12 @@
     if (!backend) return;
     const b = backend;
     lastPull = Date.now();
-    setStatus('Загружаю дневник…');
+    setStatus('loadingDiary');
     let raw;
     try {
       raw = await b.pull();
     } catch (e) {
-      if (b === backend) setStatus('Нет связи с сервером — записи пока только здесь.', true, true);
+      if (b === backend) setStatus('offline', true, true);
       return;
     }
     if (b !== backend) return; // signed out meanwhile
@@ -277,7 +229,7 @@
     if (!backend) return localStatus();
     if (!linked) return;
     dirty = true;
-    setStatus('Сохраняю…');
+    setStatus('saving');
     clearTimeout(pushTimer);
     pushTimer = setTimeout(pushNow, 1000);
   }
@@ -286,13 +238,13 @@
     if (!backend || !linked) return;
     const b = backend;
     dirty = false;
-    setStatus('Сохраняю…');
+    setStatus('saving');
     try {
       await b.push(cloudCopy());
       if (b === backend && !dirty) setStatus(b.savedText);
     } catch (e) {
       dirty = true;
-      if (b === backend) setStatus('Не удалось сохранить — записи пока только здесь.', true, true);
+      if (b === backend) setStatus('saveFailed', true, true);
     }
   }
   function useBackend(b) {
@@ -315,10 +267,12 @@
   const TG = window.MOOD_TG || null;
   if (TG) {
     TG.ready.then(() => {
+      // Telegram knows the person's language better than the browser does
+      const code = TG.language();
+      if (code && !I.chosen && I.fromCode(code) !== I.lang) setLang(I.fromCode(code), false);
       useBackend({
         id: 'tg:' + TG.userId(),
-        savedText:
-          'Сохранено в облаке Telegram — дневник виден только тебе, на всех твоих устройствах.',
+        savedText: 'savedTg',
         async pull() {
           const raw = await TG.cloudGet();
           if (raw === null) throw new Error('no cloud');
@@ -339,7 +293,7 @@
 
   const supaBackend = u => ({
     id: 'sb:' + u.id,
-    savedText: 'Сохранено в аккаунте — дневник виден только тебе.',
+    savedText: 'savedAccount',
     async pull() {
       const { data, error } = await sb.from(TABLE).select('data').eq('user_id', u.id).maybeSingle();
       if (error) throw error;
@@ -406,10 +360,10 @@
   }
 
   function renderAcctBtn() {
-    acctBtn.textContent = user ? (user.email || '?')[0].toUpperCase() : 'Войти';
+    acctBtn.textContent = user ? (user.email || '?')[0].toUpperCase() : tr('signIn');
     acctBtn.classList.toggle('in', !!user);
-    acctBtn.title = user ? 'Аккаунт: ' + user.email : 'Войти, чтобы сохранять дневник в аккаунте';
-    acctBtn.setAttribute('aria-label', user ? 'Аккаунт ' + user.email : 'Войти');
+    acctBtn.title = user ? tr('accountTitle', user.email) : tr('signInTitle');
+    acctBtn.setAttribute('aria-label', user ? tr('accountAria', user.email) : tr('signIn'));
   }
 
   const GOOGLE_G = `
@@ -427,72 +381,65 @@
   const sheetHead = title => `
     <div class="hd">
       <div class="grab" aria-hidden="true"></div>
-      <div class="hdb"><button class="btn" data-act="close">Закрыть</button></div>
+      <div class="hdb"><button class="btn" data-act="close">${tr('close')}</button></div>
     </div>
     <h3>${title}</h3>`;
 
   function accountHtml() {
     return `
-      ${sheetHead('Аккаунт')}
-      <p>Ты вошёл как <b>${esc(user.email)}</b>.</p>
-      <p class="note">
-        Дневник сохраняется в аккаунте и открывается на любом устройстве, где ты войдёшь.
-        Другие люди его не видят.
-      </p>
+      ${sheetHead(tr('account'))}
+      <p>${tr('signedInAs', esc(user.email))}</p>
+      <p class="note">${tr('accountNote')}</p>
       <p class="msg" id="amMsg"></p>
       <div class="acts">
-        <button class="btn" data-act="sync">Обновить</button>
-        <button class="btn" data-act="signout">Выйти</button>
+        <button class="btn" data-act="sync">${tr('refresh')}</button>
+        <button class="btn" data-act="signout">${tr('signOut')}</button>
       </div>
+      <p class="note">${tr('signOutNote')}</p>
       <p class="note">
-        После выхода копия дневника удаляется из этого браузера, но остаётся в аккаунте.
+        ${tr('deleteAccountNote')}
+        <a href="privacy.html">${tr('whatWeStore')}</a>
       </p>
-      <p class="note">
-        Удаление аккаунта навсегда стирает почту и дневник с сервера.
-        <a href="privacy.html">Что мы храним</a>
-      </p>
-      <button class="btn danger" data-act="delacct">Удалить аккаунт</button>`;
+      <button class="btn danger" data-act="delacct">${tr('deleteAccount')}</button>`;
   }
 
   function signInHtml() {
     const up = authTab === 'up';
     const google = CFG.googleSignIn
-      ? `<button class="btn google" data-act="google">${GOOGLE_G}<span>Войти через Google</span></button>
-         <div class="or">или по почте</div>`
+      ? `<button class="btn google" data-act="google">${GOOGLE_G}<span>${tr('google')}</span></button>
+         <div class="or">${tr('orEmail')}</div>`
       : '';
     return `
-      ${sheetHead(up ? 'Создать аккаунт' : 'Войти')}
-      <p class="note">
-        Со входом дневник не потеряется и будет одинаковым на телефоне и компьютере.
-        Видишь его только ты.
-      </p>
+      ${sheetHead(up ? tr('createAccount') : tr('signIn'))}
+      <p class="note">${tr('signInNote')}</p>
       ${google}
       <div class="tabs2">
-        <button data-act="tab-in" class="${up ? '' : 'on'}">Вход</button>
-        <button data-act="tab-up" class="${up ? 'on' : ''}">Регистрация</button>
+        <button data-act="tab-in" class="${up ? '' : 'on'}">${tr('tabIn')}</button>
+        <button data-act="tab-up" class="${up ? 'on' : ''}">${tr('tabUp')}</button>
       </div>
       <form class="auth" id="authForm">
-        <input name="email" type="email" required autocomplete="email" placeholder="Почта" />
+        <input name="email" type="email" required autocomplete="email"
+          placeholder="${tr('email')}" />
         <input name="password" type="password" minlength="6" required
           autocomplete="${up ? 'new-password' : 'current-password'}"
-          placeholder="Пароль${up ? ' (от 6 символов)' : ''}" />
-        <button class="btn pri" type="submit">${up ? 'Создать аккаунт' : 'Войти'}</button>
+          placeholder="${tr('password')}${up ? tr('passwordMin') : ''}" />
+        <button class="btn pri" type="submit">${up ? tr('createAccount') : tr('signIn')}</button>
       </form>
-      ${up ? '' : '<button class="linkbtn" data-act="forgot">Забыл пароль</button>'}
+      ${up ? '' : `<button class="linkbtn" data-act="forgot">${tr('forgot')}</button>`}
       <p class="msg" id="amMsg"></p>
       <p class="note">
-        Записи, сделанные в этом браузере до входа, перенесутся в аккаунт.
-        <a href="privacy.html">Что мы храним</a>
+        ${tr('beforeSignIn')}
+        <a href="privacy.html">${tr('whatWeStore')}</a>
       </p>`;
   }
 
   function recoverHtml() {
     return `
-      ${sheetHead('Новый пароль')}
+      ${sheetHead(tr('newPassword'))}
       <form class="auth" id="authForm">
         <input name="password" type="password" minlength="6" required
-          autocomplete="new-password" placeholder="Новый пароль (от 6 символов)" />
-        <button class="btn pri" type="submit">Сохранить пароль</button>
+          autocomplete="new-password" placeholder="${tr('newPasswordPh')}" />
+        <button class="btn pri" type="submit">${tr('savePassword')}</button>
       </form>
       <p class="msg" id="amMsg"></p>`;
   }
@@ -519,7 +466,7 @@
     const email = form.email ? form.email.value.trim() : '';
     const recover = $('#amBox').dataset.mode === 'recover';
     btn.disabled = true;
-    amSay('Секунду…');
+    amSay(tr('oneMoment'));
     let res;
     try {
       if (recover) res = await sb.auth.updateUser({ password });
@@ -532,20 +479,19 @@
     btn.disabled = false;
     if (res.error) return amSay(authError(res.error), 'bad');
     if (recover) {
-      amSay('Пароль изменён.', 'ok');
+      amSay(tr('passwordChanged'), 'ok');
       return setTimeout(() => openAccount(), 900);
     }
-    if (authTab === 'up' && !(res.data && res.data.session))
-      amSay('Почти готово — открой ссылку из письма, которое мы отправили, и войди.', 'ok');
+    if (authTab === 'up' && !(res.data && res.data.session)) amSay(tr('almostDone'), 'ok');
     // on success onAuth() redraws this window
   }
   function authError(err) {
     const m = String((err && err.message) || '');
-    if (/invalid login/i.test(m)) return 'Неверная почта или пароль.';
-    if (/already registered/i.test(m)) return 'Такая почта уже зарегистрирована — попробуй войти.';
-    if (/not confirmed/i.test(m)) return 'Сначала подтверди почту по ссылке из письма.';
-    if (/rate limit|too many/i.test(m)) return 'Слишком много попыток. Подожди немного.';
-    return m || 'Что-то пошло не так. Попробуй ещё раз.';
+    if (/invalid login/i.test(m)) return tr('errInvalid');
+    if (/already registered/i.test(m)) return tr('errRegistered');
+    if (/not confirmed/i.test(m)) return tr('errConfirm');
+    if (/rate limit|too many/i.test(m)) return tr('errRate');
+    return m || tr('errGeneric');
   }
 
   $('#am').addEventListener('click', async e => {
@@ -559,7 +505,7 @@
       openAccount();
     }
     if (act === 'google') {
-      amSay('Открываю Google…');
+      amSay(tr('openingGoogle'));
       const { error } = await sb.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: here() }
@@ -568,25 +514,22 @@
     }
     if (act === 'forgot') {
       const email = $('#authForm').email.value.trim();
-      if (!email) return amSay('Сначала впиши почту выше.', 'bad');
+      if (!email) return amSay(tr('typeEmailFirst'), 'bad');
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here() });
-      amSay(
-        error ? authError(error) : 'Если такой аккаунт есть, ссылка для сброса уже в пути.',
-        error ? 'bad' : 'ok'
-      );
+      amSay(error ? authError(error) : tr('resetSent'), error ? 'bad' : 'ok');
     }
     if (act === 'sync') {
       await pull();
-      amSay('Готово.', 'ok');
+      amSay(tr('done'), 'ok');
     }
     if (act === 'delacct') {
       if (b.dataset.armed !== '1') {
         b.dataset.armed = '1';
-        b.textContent = 'Точно удалить аккаунт? Нажми ещё раз';
+        b.textContent = tr('deleteAccountSure');
         return;
       }
       b.disabled = true;
-      amSay('Удаляю…');
+      amSay(tr('deleting'));
       const { error } = await sb.rpc('delete_my_account');
       if (error) {
         b.disabled = false;
@@ -621,14 +564,14 @@
     const { y, m } = view;
     const offset = (new Date(y, m, 1).getDay() + 6) % 7;
     const n = new Date(y, m + 1, 0).getDate();
-    $('#mt').textContent = `${MON[m]} ${y}`;
+    $('#mt').textContent = tr('monthYear', m, y);
     let h = '<span></span>'.repeat(offset);
     for (let d = 1; d <= n; d++) {
       const dt = new Date(y, m, d),
         k = key(dt),
         e = S.days[k];
       const cls = ['d', e ? 'm' + e.m : '', e && e.x ? 'sp' : '', k === TODAY_KEY ? 'today' : ''];
-      const label = `${d} ${MONG[m]}${e ? ', ' + MOODS[e.m - 1] : ''}${e && e.x ? ', особенный день' : ''}`;
+      const label = `${tr('dayMonth', d, m)}${e ? ', ' + MOODS[e.m - 1] : ''}${e && e.x ? tr('specialSuffix') : ''}`;
       h += `<button class="${cls.join(' ')}" data-k="${k}" ${dt > TODAY ? 'disabled' : ''}
         aria-label="${label}">${d}${e && e.n ? '<i></i>' : ''}</button>`;
     }
@@ -636,9 +579,12 @@
     $('#next').disabled = new Date(y, m + 1, 1) > TODAY;
   }
 
-  $('#leg').innerHTML =
-    MOODS.map((m, i) => `<span><b style="background:var(--m${i + 1})"></b>${m}</span>`).join('') +
-    '<span>• — есть заметка</span><span><span class="star">★</span> — особенный день</span>';
+  function renderLegend() {
+    $('#wdays').innerHTML = WD.map(d => `<span>${d}</span>`).join('');
+    $('#leg').innerHTML =
+      MOODS.map((m, i) => `<span><b style="background:var(--m${i + 1})"></b>${m}</span>`).join('') +
+      `<span>${tr('legendNote')}</span><span><span class="star">★</span> ${tr('legendSpecial')}</span>`;
+  }
 
   /* =====================================================================
      Statistics
@@ -678,10 +624,10 @@
   }
   const corrWords = r =>
     r == null
-      ? 'мало данных'
+      ? tr('corrFew')
       : Math.abs(r) < 0.2
-        ? 'почти нет связи'
-        : (r > 0 ? 'прямая' : 'обратная') + (Math.abs(r) > 0.5 ? ', сильная' : ', умеренная');
+        ? tr('corrNone')
+        : tr(r > 0 ? 'corrPos' : 'corrNeg') + tr(Math.abs(r) > 0.5 ? 'corrStrong' : 'corrModerate');
   function streak() {
     const d = new Date(TODAY);
     if (!S.days[key(d)]) d.setDate(d.getDate() - 1);
@@ -737,31 +683,31 @@
 
     $('#find').textContent =
       list.length < 3
-        ? 'Отмечай настроение каждый день — через несколько записей здесь появятся выводы.'
+        ? tr('findStart')
         : best
-          ? `В дни с «${best.t}» настроение выше на ${f1(best.d)}`
+          ? tr('findBest', best.t, f1(best.d))
           : worst
-            ? `Дни с «${worst.t}» проходят хуже — на ${f1(-worst.d)} ниже среднего`
-            : `Среднее настроение — ${f1(av)}, чаще всего «${MOODS[Math.round(av) - 1]}»`;
+            ? tr('findWorst', worst.t, f1(-worst.d))
+            : tr('findAvg', f1(av), MOODS[Math.round(av) - 1]);
 
     const days = Math.round((b - a) / 864e5) + 1;
     const withBed = list.filter(e => e.b);
     const kpis = [
       [
-        'Среднее',
+        tr('kAvg'),
         isNaN(av) ? '—' : f1(av),
         isNaN(av) ? '' : MOODS[Math.round(av) - 1].toLowerCase()
       ],
-      ['Записей', list.length, `из ${days} дн.`],
-      ['Серия', streak(), 'дн. подряд'],
-      ['Лучший день', bestWd < 0 ? '—' : WD[bestWd], bestWd < 0 ? '' : f1(week[bestWd])],
-      ['Особенных', '★ ' + list.filter(e => e.x).length, 'за период']
+      [tr('kEntries'), list.length, tr('kOfDays', days)],
+      [tr('kStreak'), streak(), tr('kInARow')],
+      [tr('kBestDay'), bestWd < 0 ? '—' : WD[bestWd], bestWd < 0 ? '' : f1(week[bestWd])],
+      [tr('kSpecial'), '★ ' + list.filter(e => e.x).length, tr('kPeriod')]
     ];
     if (S.fields.b)
       kpis.push([
-        'Отбой',
+        tr('kBed'),
         withBed.length ? fmtTime(avg(withBed.map(e => bedMinutes(e.b)))) : '—',
-        'в среднем'
+        tr('kOnAvg')
       ]);
     $('#kpis').innerHTML = kpis
       .map(
@@ -770,7 +716,7 @@
       )
       .join('');
 
-    const noEntries = emptyP('Нет записей за период.');
+    const noEntries = emptyP(tr('noEntries'));
     const cnt = [1, 2, 3, 4, 5].map(i => moods.filter(x => x === i).length);
     const mx = Math.max(1, ...cnt);
     $('#dist').innerHTML = list.length
@@ -785,12 +731,12 @@
             x => `
         <div class="row ${x.n < 3 ? 'dim' : ''}">
           <span>${esc(x.t)}</span>
-          <span class="sub">${x.n} × · ср. ${f1(x.a)}</span>
+          <span class="sub">${x.n} × · ${tr('avgShort')} ${f1(x.a)}</span>
           <span class="v ${x.d >= 0 ? 'pos' : 'neg'}">${x.d >= 0 ? '+' : '−'}${f1(Math.abs(x.d))}</span>
         </div>`
           )
           .join('')
-      : emptyP('Добавляй свои отметки к дням — увидишь, что поднимает настроение.');
+      : emptyP(tr('tagsEmpty'));
 
     renderSleep(withBed);
     renderSpecial();
@@ -804,44 +750,39 @@
     const slept = list.filter(e => e.s != null),
       sleptNext = withNextMood(slept);
     const energy = list.filter(e => e.e);
-    const sleepBuckets = [
-      ['меньше 6 ч', e => e.s < 6],
-      ['6–8 ч', e => e.s >= 6 && e.s < 8],
-      ['8+ ч', e => e.s >= 8]
-    ];
+    const sleepBuckets = [e => e.s < 6, e => e.s >= 6 && e.s < 8, e => e.s >= 8].map((f, i) => [
+      tr('sleepBuckets')[i],
+      f
+    ]);
     let h = '';
     if (F.s) {
       h += sleptNext.length
-        ? sleepBuckets
-            .map(([l, f]) => moodBar('Сон ' + l, avg(sleptNext.filter(f).map(e => e.m))))
-            .join('')
-        : emptyP('Нужен сон и запись на следующий день — тогда сравним.');
-      h +=
-        '<p class="note">Сон, записанный на день, сравнивается с настроением следующего дня.</p>';
+        ? sleepBuckets.map(([l, f]) => moodBar(l, avg(sleptNext.filter(f).map(e => e.m)))).join('')
+        : emptyP(tr('sleepNeed'));
+      h += `<p class="note">${tr('sleepNote')}</p>`;
     }
     const facts = [];
     if (F.s)
-      facts.push('Средний сон: ' + (slept.length ? fmtHours(avg(slept.map(e => +e.s))) : '—'));
+      facts.push(tr('avgSleep') + (slept.length ? fmtHours(avg(slept.map(e => +e.s))) : '—'));
     if (F.e)
       facts.push(
-        'средняя энергия: ' + (energy.length ? f1(avg(energy.map(e => e.e))) + ' из 5' : '—')
+        tr('avgEnergy') + (energy.length ? f1(avg(energy.map(e => e.e))) + tr('of5') : '—')
       );
     h += `<p class="note">${facts.join(' · ')}</p>`;
     const links = [];
-    if (F.s)
-      links.push('Связь сна и настроения: ' + corrWords(corr(sleptNext.map(e => [+e.s, e.m]))));
-    if (F.e) links.push('энергии и настроения: ' + corrWords(corr(energy.map(e => [e.e, e.m]))));
+    if (F.s) links.push(tr('linkSleep') + corrWords(corr(sleptNext.map(e => [+e.s, e.m]))));
+    if (F.e) links.push(tr('linkEnergy') + corrWords(corr(energy.map(e => [e.e, e.m]))));
     h += `<p class="note">${links.join('. ')}.</p>`;
     $('#sl').innerHTML = h;
 
     if (!F.b) return;
     const bedNext = withNextMood(withBed);
     const bedBuckets = [
-      ['до 23:00', v => v < 1380],
-      ['23:00–00:59', v => v >= 1380 && v < 1500],
-      ['01:00–02:59', v => v >= 1500 && v < 1620],
-      ['3:00 и позже', v => v >= 1620]
-    ];
+      v => v < 1380,
+      v => v >= 1380 && v < 1500,
+      v => v >= 1500 && v < 1620,
+      v => v >= 1620
+    ].map((f, i) => [tr('bedBuckets')[i], f]);
     const r = corr(bedNext.map(e => [bedMinutes(e.b), e.m]));
     $('#bt').innerHTML = bedNext.length
       ? bedBuckets
@@ -849,19 +790,15 @@
             const g = bedNext.filter(e => f(bedMinutes(e.b)));
             return moodBar(l, avg(g.map(e => e.m)), g.length < 3 ? 'dim' : '');
           })
-          .join('') +
-        `<p class="note">Настроение на следующий день по времени отбоя. Связь отбоя и настроения:
-          ${corrWords(r)}${r != null && r < -0.2 ? ' — чем позже ложишься, тем хуже следующий день' : ''}.</p>`
-      : emptyP('Указывай, во сколько лёг, — увидишь, как это влияет на день.');
+          .join('') + `<p class="note">${tr('bedNote', corrWords(r), r != null && r < -0.2)}</p>`
+      : emptyP(tr('bedEmpty'));
   }
 
   function renderSpecial() {
     const sp = list.filter(e => e.x),
       other = list.filter(e => !e.x);
     if (!sp.length) {
-      $('#spd').innerHTML = emptyP(
-        'Отмечай звездой самые лучшие дни — здесь будет видно, что их объединяет.'
-      );
+      $('#spd').innerHTML = emptyP(tr('specialEmpty'));
       return;
     }
     const tc = {};
@@ -880,13 +817,16 @@
       const g = a.filter(e => e.b);
       return g.length ? fmtTime(avg(g.map(e => bedMinutes(e.b)))) : '—';
     };
-    let note = top.length ? 'Отметки, которые чаще всего бывают в такие дни. ' : '';
-    if (S.fields.s)
-      note += `Сон в ночь перед особенным днём: ${sleepAvg(ps)} (в остальные ${sleepAvg(po)}). `;
-    if (S.fields.b) note += `Отбой накануне: ${bedAvg(ps)} (в остальные ${bedAvg(po)}).`;
+    let note = top.length ? tr('specialTags') : '';
+    if (S.fields.s) note += tr('specialSleep', sleepAvg(ps), sleepAvg(po));
+    if (S.fields.b) note += tr('specialBed', bedAvg(ps), bedAvg(po));
     $('#spd').innerHTML =
-      `<p style="margin:0 0 8px"><strong>${sp.length}</strong> из ${list.length} записей —
-        ${Math.round((sp.length / list.length) * 100)}%</p>` +
+      `<p style="margin:0 0 8px">${tr(
+        'specialCount',
+        sp.length,
+        list.length,
+        Math.round((sp.length / list.length) * 100)
+      )}</p>` +
       top.map(([t, n]) => bar(esc(t), (n / sp.length) * 100, 'var(--gold)', n)).join('') +
       (note ? `<p class="note">${note}</p>` : '');
   }
@@ -898,7 +838,7 @@
     if (!W) return;
     if (!list.length) {
       svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="var(--mut)"
-        font-size="15">Нет записей за этот период</text>`;
+        font-size="15">${tr('noEntriesChart')}</text>`;
       return;
     }
     const [a, b] = rng,
@@ -934,10 +874,10 @@
      ===================================================================== */
   function renderYear() {
     const y = view.y;
-    $('#yt').textContent = `${y} в пикселях`;
+    $('#yt').textContent = tr('yearTitle', y);
     let h = '';
     for (let m = 0; m < 12; m++) {
-      h += `<div class="yr"><small>${MON[m].slice(0, 3)}</small>`;
+      h += `<div class="yr"><small>${tr('monthsShort')[m]}</small>`;
       const n = new Date(y, m + 1, 0).getDate();
       for (let d = 1; d <= 31; d++) {
         if (d > n) {
@@ -948,7 +888,7 @@
           k = key(dt),
           e = S.days[k];
         h += `<button class="px ${e ? 'm' + e.m : ''} ${e && e.x ? 'sp' : ''}" data-k="${k}"
-          ${dt > TODAY ? 'disabled' : ''} aria-label="${d} ${MONG[m]}${e ? ', ' + MOODS[e.m - 1] : ''}"></button>`;
+          ${dt > TODAY ? 'disabled' : ''} aria-label="${tr('dayMonth', d, m)}${e ? ', ' + MOODS[e.m - 1] : ''}"></button>`;
       }
       h += '</div>';
     }
@@ -975,13 +915,13 @@
             const d = parseKey(e.k);
             const head =
               (e.x ? '<span class="star">★</span> ' : '') +
-              `${d.getDate()} ${MONG[d.getMonth()]} ${d.getFullYear()} · ${MOODS[e.m - 1]}` +
+              `${tr('dayMonthYear', d.getDate(), d.getMonth(), d.getFullYear())} · ${MOODS[e.m - 1]}` +
               ((e.t || []).length ? ' · ' + esc(e.t.join(', ')) : '');
             return `<button class="nt" data-k="${e.k}"><b class="m${e.m}"></b>
               <span><small>${head}</small>${e.n ? `<p>${esc(e.n)}</p>` : ''}</span></button>`;
           })
           .join('')
-      : emptyP(q ? 'Ничего не найдено.' : 'Заметок и особенных дней пока нет.');
+      : emptyP(tr(q ? 'notFound' : 'notesEmpty'));
   }
 
   /* =====================================================================
@@ -1002,22 +942,18 @@
       const n = use[t] || 0;
       if (i === editingTag)
         return `<div class="tchip"><form data-rename="${i}">
-          <input type="text" value="${esc(t)}" maxlength="${MAX_TAG_LEN}" aria-label="Новое название" />
-          <button type="submit" aria-label="Сохранить название">✓</button>
-          <button type="button" data-act="cancel" aria-label="Отмена">✕</button></form></div>`;
+          <input type="text" value="${esc(t)}" maxlength="${MAX_TAG_LEN}" aria-label="${tr('renameAria')}" />
+          <button type="submit" aria-label="${tr('saveNameAria')}">✓</button>
+          <button type="button" data-act="cancel" aria-label="${tr('cancel')}">✕</button></form></div>`;
       if (i === deletingTag)
-        return `<div class="tchip warn"><span>Удалить «${esc(t)}»${
-          n ? ` из ${n} ${plural(n, 'записи', 'записей', 'записей')}` : ''
-        }?</span>
-          <button class="yes" data-act="del-yes" data-i="${i}">Удалить</button>
-          <button data-act="cancel">Отмена</button></div>`;
+        return `<div class="tchip warn"><span>${tr('deleteAsk', esc(t), n)}</span>
+          <button class="yes" data-act="del-yes" data-i="${i}">${tr('delete')}</button>
+          <button data-act="cancel">${tr('cancel')}</button></div>`;
       return `<div class="tchip"><span>${esc(t)}</span><small>${n}</small>
-        <button data-act="edit" data-i="${i}" aria-label="Переименовать «${esc(t)}»">✎</button>
-        <button data-act="del" data-i="${i}" aria-label="Удалить «${esc(t)}»">×</button></div>`;
+        <button data-act="edit" data-i="${i}" aria-label="${tr('renameMarkAria', esc(t))}">✎</button>
+        <button data-act="del" data-i="${i}" aria-label="${tr('deleteMarkAria', esc(t))}">×</button></div>`;
     });
-    $('#tagman').innerHTML = chips.length
-      ? chips.join('')
-      : emptyP('Пока пусто. Добавь свои отметки ниже или выбери из идей.');
+    $('#tagman').innerHTML = chips.length ? chips.join('') : emptyP(tr('marksEmpty'));
     const sugg = SUGGESTED.filter(t => !S.tags.includes(t));
     $('#suggWrap').hidden = !sugg.length;
     $('#sugg').innerHTML = sugg
@@ -1038,9 +974,9 @@
   // → error text, or '' when added
   function addTag(raw) {
     const t = cleanTag(raw);
-    if (!t) return 'Впиши название';
-    if (S.tags.some(x => x.toLowerCase() === t.toLowerCase())) return 'Такая отметка уже есть';
-    if (S.tags.length >= MAX_TAGS) return `Можно до ${MAX_TAGS} отметок`;
+    if (!t) return tr('errName');
+    if (S.tags.some(x => x.toLowerCase() === t.toLowerCase())) return tr('errExists');
+    if (S.tags.length >= MAX_TAGS) return tr('errMax', MAX_TAGS);
     S.tags.push(t);
     return '';
   }
@@ -1135,7 +1071,7 @@
     tmp = JSON.parse(JSON.stringify(S.days[k] || {}));
     tmp.t = tmp.t || [];
     const d = parseKey(k);
-    $('#shT').textContent = `${d.getDate()} ${MONG[d.getMonth()]}, ${WDF[(d.getDay() + 6) % 7]}`;
+    $('#shT').textContent = tr('sheetTitle', d.getDate(), d.getMonth(), (d.getDay() + 6) % 7);
     const mins = tmp.s != null ? Math.round(tmp.s * 60) : null;
     $('#ss').value = mins != null ? Math.floor(mins / 60) : '';
     $('#ssm').value = mins != null && mins % 60 ? mins % 60 : '';
@@ -1160,7 +1096,7 @@
     $('#se').innerHTML = [1, 2, 3, 4, 5]
       .map(
         i =>
-          `<button class="${tmp.e === i ? 'on' : ''}" data-e="${i}" aria-label="Энергия ${i}">${i}</button>`
+          `<button class="${tmp.e === i ? 'on' : ''}" data-e="${i}" aria-label="${tr('energyAria', i)}">${i}</button>`
       )
       .join('');
     $('#sx').classList.toggle('on', !!tmp.x);
@@ -1246,7 +1182,7 @@
 
   $('#ssv').onclick = () => {
     if (!tmp.m) {
-      $('#se2').textContent = 'Выбери настроение';
+      $('#se2').textContent = tr('pickMood');
       return;
     }
     const o = { m: tmp.m };
@@ -1405,43 +1341,26 @@
   $('#q').oninput = renderNotes;
 
   /* =====================================================================
-     Backup (export only) and delete everything
+     Delete everything
      ===================================================================== */
   const say = (text, cls = '') => {
     $('#ioe').className = 'msg ' + cls;
     $('#ioe').textContent = text;
   };
-  const exportJson = () =>
-    JSON.stringify({ days: S.days, tags: S.tags, fields: S.fields }, null, 1);
-
-  $('#exp').onclick = () => {
-    if (!navigator.clipboard) return say('Не получилось скопировать — нажми «Скачать файл»', 'bad');
-    navigator.clipboard
-      .writeText(exportJson())
-      .then(() => say('Скопировано в буфер обмена', 'ok'))
-      .catch(() => say('Не получилось скопировать — нажми «Скачать файл»', 'bad'));
-  };
-  $('#dl').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([exportJson()], { type: 'application/json' }));
-    a.download = `mood-calendar-${TODAY_KEY}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
   let wipeArmed = 0;
   $('#wipe').onclick = () => {
     if (Date.now() - wipeArmed > 5000) {
       wipeArmed = Date.now();
-      $('#wipe').textContent = 'Точно удалить всё? Нажми ещё раз';
-      setTimeout(() => ($('#wipe').textContent = 'Удалить все записи'), 5000);
+      $('#wipe').textContent = tr('wipeSure');
+      setTimeout(() => ($('#wipe').textContent = tr('wipe')), 5000);
       return;
     }
     wipeArmed = 0;
     const owner = S.owner;
     S = blank();
     S.owner = owner;
-    $('#wipe').textContent = 'Удалить все записи';
-    say('Все записи и отметки удалены.', 'ok');
+    $('#wipe').textContent = tr('wipe');
+    say(tr('wiped'), 'ok');
     commit();
   };
 
@@ -1456,9 +1375,29 @@
     renderMarks();
   }
 
+  // switching the language redraws everything that has words in it
+  function setLang(l, remember = true) {
+    I.set(l, remember);
+    loadWords();
+    renderLegend();
+    renderAll();
+    if (acctBtn) renderAcctBtn();
+    if (lastStatus.length) setStatus(...lastStatus);
+    if ($('#am').classList.contains('open')) openAccount($('#amBox').dataset.mode);
+    if (cur) {
+      const d = parseKey(cur);
+      $('#shT').textContent = tr('sheetTitle', d.getDate(), d.getMonth(), (d.getDay() + 6) % 7);
+      fillSheet();
+    }
+  }
+  $('#lang').onclick = () => setLang(I.lang === 'ru' ? 'en' : 'ru');
+
   // a copy that belongs to an account must not be shown before that account is confirmed
   if (S.owner && (TG ? !S.owner.startsWith('tg:') : S.owner.startsWith('tg:'))) S = blank();
+  I.apply();
+  renderLegend();
   renderAll();
+  renderAcctBtn();
   if (!TG) startAccounts();
-  else setStatus('Подключаюсь к облаку Telegram…');
+  else setStatus('tgConnecting');
 })();

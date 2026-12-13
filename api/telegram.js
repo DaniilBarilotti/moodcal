@@ -43,7 +43,7 @@ export const TX = {
       'Щодня позначай, як минув день, скільки спав і що було — свої позначки ти вигадуєш сам. ' +
       'За кілька тижнів стане видно, що піднімає настрій, а що тягне донизу.\n\n' +
       'Щоденник зберігається в хмарі Telegram: бачиш його лише ти, на всіх своїх пристроях. ' +
-      'Сам календар російською.\n\nНатисни кнопку, щоб почати.',
+      'Сам календар російською або англійською.\n\nНатисни кнопку, щоб почати.',
     help:
       'Як користуватися 🧭\n' +
       '• Натисни на день у календарі й обери настрій від 1 до 5.\n' +
@@ -61,12 +61,12 @@ export const TX = {
       'Hi! This is a mood calendar 📅\n\n' +
       'Log how each day went, how long you slept and what happened — you make up your own marks. ' +
       'In a couple of weeks you will see what lifts your mood and what drags it down.\n\n' +
-      'Your diary is kept in the Telegram cloud: only you can see it, on all your devices. ' +
-      'The calendar itself is in Russian for now.\n\nTap the button to begin.',
+      'Your diary is kept in the Telegram cloud: only you can see it, on all your devices.\n\n' +
+      'Tap the button to begin.',
     help:
       'How it works 🧭\n' +
       '• Tap a day and pick a mood from 1 to 5.\n' +
-      '• Add marks — what happened that day. Set up your own list under «Мои отметки».\n' +
+      '• Add marks — what happened that day. Set up your own list under “My marks”.\n' +
       '• Star ★ the special days.\n' +
       '• Below are the stats: what affects your mood, sleep, best weekdays.\n\n' +
       'Commands:\n/start — open the calendar\n/help — this help',

@@ -35,8 +35,8 @@ const FULL = {
   '':
     'A personal mood diary. Log how each day went, sleep and energy, add your own marks ' +
     '(sport, friends, work — whatever matters to you) and see which of them lift your mood.\n\n' +
-    'The diary is kept in the Telegram cloud: only you can see it, on all your devices. Free, no ads. ' +
-    'The calendar is in Russian for now.\n\nTap the button below to begin.',
+    'The diary is kept in the Telegram cloud: only you can see it, on all your devices. Free, no ads.\n\n' +
+    'Tap the button below to begin.',
   ru:
     'Личный дневник настроения. Отмечай, как прошёл день, сон и энергию, добавляй свои отметки ' +
     '(спорт, друзья, работа — что важно именно тебе) и смотри, что из этого поднимает настроение.\n\n' +
@@ -46,7 +46,7 @@ const FULL = {
     'Особистий щоденник настрою. Позначай, як минув день, сон і енергію, додавай свої позначки ' +
     '(спорт, друзі, робота — що важливо саме тобі) й дивись, що з цього піднімає настрій.\n\n' +
     'Щоденник зберігається в хмарі Telegram: бачиш його лише ти, на всіх своїх пристроях. ' +
-    'Безкоштовно, без реклами. Сам календар поки російською.\n\nНатисни кнопку внизу, щоб почати.'
+    'Безкоштовно, без реклами. Сам календар російською або англійською.\n\nНатисни кнопку внизу, щоб почати.'
 };
 const COMMANDS = {
   '': [

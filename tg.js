@@ -151,5 +151,14 @@
     }
   };
 
-  window.MOOD_TG = { ready, cloudGet, cloudSet, userId };
+  // язык Telegram у этого человека, например 'ru' или 'en'
+  const language = () => {
+    try {
+      return String((W && W.initDataUnsafe.user && W.initDataUnsafe.user.language_code) || '');
+    } catch (e) {
+      return '';
+    }
+  };
+
+  window.MOOD_TG = { ready, cloudGet, cloudSet, userId, language };
 })();
