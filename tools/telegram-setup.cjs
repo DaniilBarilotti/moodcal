@@ -18,6 +18,10 @@ const readline = require('readline');
 const SITE = (process.env.SITE_URL || 'https://moodcal.vercel.app').replace(/\/$/, '');
 const HOOK = SITE + '/api/telegram';
 const BUTTON = '📅 Календарь'; // у кнопки меню один текст на все языки
+// куда ведёт кнопка меню; временно можно указать другой адрес, например для переноса записей:
+//   MENU_URL=https://moodcal.vercel.app/?import node tools/telegram-setup.cjs
+// потом запустить скрипт ещё раз без MENU_URL, чтобы вернуть обычную кнопку
+const MENU_URL = process.env.MENU_URL || SITE;
 
 const NAME = {
   '': 'Mood calendar',
@@ -73,7 +77,7 @@ function calls() {
   const out = [
     [
       'setChatMenuButton',
-      { menu_button: { type: 'web_app', text: BUTTON, web_app: { url: SITE } } }
+      { menu_button: { type: 'web_app', text: BUTTON, web_app: { url: MENU_URL } } }
     ]
   ];
   for (const lang of Object.keys(NAME)) {
