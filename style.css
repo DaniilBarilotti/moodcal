@@ -149,13 +149,28 @@ button:disabled {
   align-items: center;
   gap: 8px;
   margin: 18px 0 14px;
-  flex-wrap: wrap;
 }
+/* the buttons stay in the same place whatever the month's name */
 .nav h3 {
-  margin: 0 auto 0 0;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
   font:
     600 20px Unbounded,
     sans-serif;
+}
+/* on a phone the month gets its own line, the buttons a fixed row under it */
+@media (max-width: 480px) {
+  .nav {
+    flex-wrap: wrap;
+  }
+  .nav h3 {
+    flex-basis: 100%;
+  }
+}
+.nav button {
+  flex: none;
 }
 .nav .ic {
   width: 44px;
