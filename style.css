@@ -431,8 +431,8 @@ button:disabled {
   border-radius: 3px;
   padding: 0;
 }
-/* an empty day; :where() keeps it weaker than the mood colours (.m1–.m5) */
-:where(.px) {
+/* a day without an entry (a day with one takes its colour from .m1–.m5) */
+.px:not(.m1, .m2, .m3, .m4, .m5) {
   background: var(--card);
 }
 .px.x {
