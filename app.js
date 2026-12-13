@@ -1417,7 +1417,13 @@
       fillSheet();
     }
   }
-  $('#lang').onclick = () => setLang(I.lang === 'ru' ? 'en' : 'ru');
+  $('#lang').onclick = () => {
+    const b = $('#lang');
+    setLang(I.lang === 'ru' ? 'en' : 'ru');
+    b.classList.remove('flip');
+    void b.offsetWidth; // restart the animation
+    b.classList.add('flip');
+  };
 
   // a copy that belongs to an account must not be shown before that account is confirmed
   if (S.owner && (TG ? !S.owner.startsWith('tg:') : S.owner.startsWith('tg:'))) S = blank();

@@ -106,11 +106,6 @@ button:disabled {
 .title-row h1 {
   margin-right: auto;
 }
-.lang {
-  padding: 0 12px;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-}
 
 /* ---------- buttons ---------- */
 .btn {
@@ -142,6 +137,47 @@ button:disabled {
   border: 1px solid var(--line);
   font-weight: 700;
   white-space: nowrap;
+}
+.lang {
+  min-width: 56px;
+  padding: 0 14px;
+  font:
+    600 12px/1 Unbounded,
+    sans-serif;
+  letter-spacing: 0.06em;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+.lang:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+.lang:active {
+  transform: scale(0.94);
+}
+/* a short flip when the language changes */
+.lang.flip {
+  animation: langflip 0.35s ease;
+}
+@keyframes langflip {
+  0% {
+    transform: rotateX(0);
+  }
+  50% {
+    transform: rotateX(90deg);
+  }
+  100% {
+    transform: rotateX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang,
+  .lang.flip {
+    transition: none;
+    animation: none;
+  }
 }
 .acct.in {
   padding: 0;
