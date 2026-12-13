@@ -958,3 +958,44 @@ html.tg .acct {
 .wipe {
   margin-top: 18px;
 }
+
+/* "Are you sure?" pop-up */
+.ask {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(10 8 20 / 0.55);
+}
+.askbox {
+  width: min(400px, 100%);
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.35);
+}
+.askbox h3 {
+  margin: 0 0 8px;
+  font:
+    600 18px Unbounded,
+    sans-serif;
+}
+.askbox p {
+  margin: 0 0 18px;
+  color: var(--mut);
+  line-height: 1.45;
+}
+.askacts {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.btn.del {
+  background: var(--neg);
+  border-color: var(--neg);
+  color: var(--bg);
+}

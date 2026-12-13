@@ -180,7 +180,8 @@
     deleteAccountNote: 'Удаление аккаунта навсегда стирает почту и дневник с сервера.',
     whatWeStore: 'Что мы храним',
     deleteAccount: 'Удалить аккаунт',
-    deleteAccountSure: 'Точно удалить аккаунт? Нажми ещё раз',
+    delAccTitle: 'Удалить аккаунт?',
+    delAccText: 'Почта и дневник навсегда удалятся с сервера. Это нельзя отменить.',
     deleting: 'Удаляю…',
     google: 'Войти через Google',
     orEmail: 'или по почте',
@@ -274,7 +275,9 @@
     errMax: n => `Можно до ${n} отметок`,
 
     // data
-    wipeSure: 'Точно удалить всё? Нажми ещё раз',
+    wipeTitle: 'Удалить все записи?',
+    wipeText: 'Все дни, заметки и твои отметки удалятся навсегда. Это нельзя отменить.',
+    wipeYes: 'Удалить всё',
     wiped: 'Все записи и отметки удалены.'
   };
 
@@ -432,7 +435,9 @@
       'Deleting the account permanently erases your email and diary from the server.',
     whatWeStore: 'What we store',
     deleteAccount: 'Delete account',
-    deleteAccountSure: 'Really delete the account? Tap again',
+    delAccTitle: 'Delete your account?',
+    delAccText:
+      'Your email and diary will be erased from the server for good. This cannot be undone.',
     deleting: 'Deleting…',
     google: 'Continue with Google',
     orEmail: 'or with email',
@@ -522,7 +527,9 @@
     errExists: 'This mark already exists',
     errMax: n => `Up to ${n} marks`,
 
-    wipeSure: 'Really delete everything? Tap again',
+    wipeTitle: 'Delete all entries?',
+    wipeText: 'All your days, notes and marks will be deleted for good. This cannot be undone.',
+    wipeYes: 'Delete everything',
     wiped: 'All entries and marks deleted.'
   };
   en.monthsOf = en.months;

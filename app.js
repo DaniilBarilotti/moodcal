@@ -523,11 +523,8 @@
       amSay(tr('done'), 'ok');
     }
     if (act === 'delacct') {
-      if (b.dataset.armed !== '1') {
-        b.dataset.armed = '1';
-        b.textContent = tr('deleteAccountSure');
-        return;
-      }
+      const sure = await askSure(tr('delAccTitle'), tr('delAccText'), tr('deleteAccount'));
+      if (!sure) return;
       b.disabled = true;
       amSay(tr('deleting'));
       const { error } = await sb.rpc('delete_my_account');
@@ -1347,22 +1344,52 @@
     $('#ioe').className = 'msg ' + cls;
     $('#ioe').textContent = text;
   };
-  let wipeArmed = 0;
-  $('#wipe').onclick = () => {
-    if (Date.now() - wipeArmed > 5000) {
-      wipeArmed = Date.now();
-      $('#wipe').textContent = tr('wipeSure');
-      setTimeout(() => ($('#wipe').textContent = tr('wipe')), 5000);
-      return;
-    }
-    wipeArmed = 0;
+  $('#wipe').onclick = async () => {
+    const sure = await askSure(tr('wipeTitle'), tr('wipeText'), tr('wipeYes'));
+    if (!sure) return;
     const owner = S.owner;
     S = blank();
     S.owner = owner;
-    $('#wipe').textContent = tr('wipe');
     say(tr('wiped'), 'ok');
     commit();
   };
+
+  // an "Are you sure?" pop-up in the middle of the screen → Promise<boolean>
+  function askSure(title, text, yes) {
+    return new Promise(done => {
+      const back = document.createElement('div');
+      back.className = 'ask';
+      back.innerHTML = `
+        <div class="askbox" role="alertdialog" aria-modal="true"
+          aria-labelledby="askT" aria-describedby="askX">
+          <h3 id="askT">${esc(title)}</h3>
+          <p id="askX">${esc(text)}</p>
+          <div class="askacts">
+            <button class="btn" data-a="no">${tr('cancel')}</button>
+            <button class="btn del" data-a="yes">${esc(yes)}</button>
+          </div>
+        </div>`;
+      const end = ok => {
+        back.remove();
+        document.removeEventListener('keydown', onKey, true);
+        done(ok);
+      };
+      // Escape closes only this pop-up, not the window under it
+      const onKey = e => {
+        if (e.key !== 'Escape') return;
+        e.stopImmediatePropagation();
+        end(false);
+      };
+      back.onclick = e => {
+        const b = e.target.closest('[data-a]');
+        if (b) end(b.dataset.a === 'yes');
+        else if (e.target === back) end(false);
+      };
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(back);
+      $('[data-a="no"]', back).focus();
+    });
+  }
 
   /* =====================================================================
      Start
