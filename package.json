@@ -1,0 +1,10 @@
+{
+  "name": "moodcal",
+  "private": true,
+  "type": "module",
+  "description": "Календарь настроения: статический сайт + вебхук Telegram-бота (api/telegram.js). Без зависимостей и сборки.",
+  "scripts": {
+    "bot:setup": "node tools/telegram-setup.cjs",
+    "bot:check": "node tools/telegram-setup.cjs --dry-run"
+  }
+}

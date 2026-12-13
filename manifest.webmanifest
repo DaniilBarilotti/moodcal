@@ -1,0 +1,9 @@
+{
+  "name": "Календарь настроения",
+  "short_name": "Настроение",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#14131c",
+  "theme_color": "#14131c",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

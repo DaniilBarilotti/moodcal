@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Календарь настроения</title>
+    <meta
+      name="description"
+      content="Личный дневник настроения: отмечай, как прошёл день, добавляй свои отметки и смотри, что на самом деле влияет на настроение."
+    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14131c" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Календарь настроения" />
+    <meta
+      property="og:description"
+      content="Отмечай настроение каждый день, добавляй свои отметки и смотри, что делает дни лучше."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="config.js"></script>
+    <script src="tg.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <section class="band">
+      <div class="wrap top">
+        <div>
+          <div class="title-row">
+            <h1>Календарь настроения</h1>
+            <button class="acct" id="acct" hidden>Войти</button>
+          </div>
+          <div class="nav">
+            <h3 id="mt"></h3>
+            <button class="ic" id="prev" aria-label="Предыдущий месяц">‹</button>
+            <button class="btn" id="tod">Сегодня</button>
+            <button class="ic" id="next" aria-label="Следующий месяц">›</button>
+          </div>
+          <div class="wd">
+            <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span
+            ><span>Сб</span><span>Вс</span>
+          </div>
+          <div class="grid" id="cal"></div>
+          <div class="legend" id="leg"></div>
+        </div>
+        <div class="side">
+          <p class="find" id="find"></p>
+          <div class="kpis" id="kpis"></div>
+          <button class="btn pri" id="logToday">Отметить сегодня</button>
+          <p class="status" id="st" aria-live="polite">Загрузка…</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>Статистика</h2>
+        <div class="seg" id="per">
+          <button data-p="m" class="on">Месяц</button>
+          <button data-p="90">90 дней</button>
+          <button data-p="y">Год</button>
+          <button data-p="all">Всё время</button>
+        </div>
+        <div class="panel">
+          <h4>Динамика настроения</h4>
+          <div class="fig">
+            <svg id="tsvg" aria-label="График настроения по дням"></svg>
+          </div>
+          <p class="note">Точки — дни, линия — среднее за 7 дней.</p>
+        </div>
+        <div class="cols" style="margin-top: 28px">
+          <div class="panel">
+            <h4>Как часто</h4>
+            <div id="dist"></div>
+          </div>
+          <div class="panel">
+            <h4>По дням недели</h4>
+            <div id="wk"></div>
+          </div>
+          <div class="panel">
+            <h4>Что влияет (мои отметки)</h4>
+            <div id="tg"></div>
+            <p class="note">Разница со средним за период. Бледные — меньше 3 записей.</p>
+          </div>
+          <div class="panel" id="slPanel">
+            <h4>Сон и энергия</h4>
+            <div id="sl"></div>
+          </div>
+          <div class="panel" id="btPanel">
+            <h4>Во сколько ложишься</h4>
+            <div id="bt"></div>
+          </div>
+          <div class="panel">
+            <h4><span class="star">★</span> Особенные дни</h4>
+            <div id="spd"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2 id="yt">Год в пикселях</h2>
+        <div class="year" id="year"></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>Заметки</h2>
+        <input
+          type="search"
+          id="q"
+          placeholder="Поиск по заметкам и отметкам"
+          aria-label="Поиск по заметкам"
+        />
+        <div class="notes" id="notes"></div>
+      </div>
+    </section>
+
+    <section class="band" id="marks">
+      <div class="wrap settings">
+        <div>
+          <h2>Мои отметки</h2>
+          <p class="note" style="margin: -8px 0 14px">
+            То, что ты отмечаешь в днях: занятия, люди, события. Набор у каждого свой — добавляй,
+            переименовывай и удаляй как удобно.
+          </p>
+          <div class="tagman" id="tagman"></div>
+          <form class="addrow" id="addTagForm">
+            <input
+              type="text"
+              id="newTag"
+              maxlength="24"
+              placeholder="Новая отметка, например «Бег»"
+              aria-label="Новая отметка"
+            />
+            <button class="btn" type="submit">Добавить</button>
+          </form>
+          <p class="err" id="tagErr"></p>
+          <div id="suggWrap">
+            <span class="lab" style="margin-top: 14px">Идеи — нажми, чтобы добавить</span>
+            <div class="sugg" id="sugg"></div>
+          </div>
+        </div>
+        <div>
+          <h2>Что записывать</h2>
+          <p class="note" style="margin: -8px 0 14px">
+            Настроение есть всегда. Остальное можно выключить, если не нужно.
+          </p>
+          <div class="toggles" id="fields"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap data">
+        <h2>Данные</h2>
+        <p class="note" style="margin: 0">
+          Резервная копия — скопируй JSON и сохрани. Импорт объединяет записи с текущими.
+        </p>
+        <div class="acts">
+          <button class="btn" id="exp">Скопировать JSON</button>
+          <button class="btn" id="dl">Скачать файл</button>
+          <button class="btn" id="imp">Импортировать</button>
+          <button class="btn danger" id="wipe">Удалить все записи</button>
+        </div>
+        <textarea
+          id="io"
+          aria-label="JSON с данными"
+          placeholder="Вставь сюда JSON для импорта"
+        ></textarea>
+        <p class="msg" id="ioe"></p>
+      </div>
+    </section>
+
+    <footer class="band">
+      <div class="wrap">
+        <span>Календарь настроения</span>
+        <a href="privacy.html">Конфиденциальность</a>
+      </div>
+    </footer>
+
+    <!-- day editor -->
+    <div class="sheet" id="sh" role="dialog" aria-modal="true" aria-labelledby="shT">
+      <div class="box" id="box">
+        <div class="hd">
+          <div class="grab" aria-hidden="true"></div>
+          <div class="hdb">
+            <button class="btn" id="scl">Отмена</button>
+            <button class="btn danger" id="sdel">Удалить</button>
+            <button class="btn pri" id="ssv">Сохранить</button>
+          </div>
+        </div>
+        <h3 id="shT"></h3>
+        <div>
+          <span class="lab">Настроение</span>
+          <div class="moods" id="sm"></div>
+        </div>
+        <div id="fE">
+          <span class="lab">Энергия</span>
+          <div class="en" id="se"></div>
+        </div>
+        <button class="spb" id="sx" aria-pressed="false">
+          <b>★</b>
+          <span>
+            <strong>Особенный день</strong>
+            <small>Для дней, которые хочется запомнить</small>
+          </span>
+        </button>
+        <div class="two" id="fSleep">
+          <div id="fB">
+            <label class="lab" for="sb">Лёг спать</label>
+            <input type="time" id="sb" />
+          </div>
+          <div id="fS">
+            <span class="lab">Сон</span>
+            <div class="hm">
+              <input
+                type="number"
+                id="ss"
+                min="0"
+                max="24"
+                step="1"
+                inputmode="numeric"
+                placeholder="ч"
+                aria-label="Часы сна"
+              />
+              <input
+                type="number"
+                id="ssm"
+                min="0"
+                max="59"
+                step="5"
+                inputmode="numeric"
+                placeholder="мин"
+                aria-label="Минуты сна"
+              />
+            </div>
+          </div>
+        </div>
+        <div>
+          <span class="lab">Что было</span>
+          <div class="chips" id="sc"></div>
+          <div class="addt">
+            <input
+              type="text"
+              id="nt"
+              placeholder="Своя отметка"
+              maxlength="24"
+              aria-label="Новая отметка"
+            />
+            <button class="btn" id="ntb">Добавить</button>
+          </div>
+        </div>
+        <div>
+          <label class="lab" for="sn">Заметка (по желанию)</label>
+          <textarea id="sn" placeholder="Что запомнилось, что повлияло…"></textarea>
+        </div>
+        <p class="err" id="se2"></p>
+      </div>
+    </div>
+
+    <!-- account -->
+    <div class="sheet" id="am" role="dialog" aria-modal="true" aria-label="Аккаунт">
+      <div class="box" id="amBox"></div>
+    </div>
+  </body>
+</html>
