@@ -1405,7 +1405,7 @@
   $('#q').oninput = renderNotes;
 
   /* =====================================================================
-     Backup, import, delete everything
+     Backup (export only) and delete everything
      ===================================================================== */
   const say = (text, cls = '') => {
     $('#ioe').className = 'msg ' + cls;
@@ -1415,13 +1415,11 @@
     JSON.stringify({ days: S.days, tags: S.tags, fields: S.fields }, null, 1);
 
   $('#exp').onclick = () => {
-    const j = exportJson();
-    $('#io').value = j;
-    if (!navigator.clipboard) return say('Выдели текст ниже и скопируй вручную');
+    if (!navigator.clipboard) return say('Не получилось скопировать — нажми «Скачать файл»', 'bad');
     navigator.clipboard
-      .writeText(j)
-      .then(() => say('Скопировано в буфер', 'ok'))
-      .catch(() => say('Выдели текст ниже и скопируй вручную'));
+      .writeText(exportJson())
+      .then(() => say('Скопировано в буфер обмена', 'ok'))
+      .catch(() => say('Не получилось скопировать — нажми «Скачать файл»', 'bad'));
   };
   $('#dl').onclick = () => {
     const a = document.createElement('a');
@@ -1429,37 +1427,6 @@
     a.download = `mood-calendar-${TODAY_KEY}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  };
-  $('#imp').onclick = () => {
-    let d;
-    try {
-      d = JSON.parse($('#io').value);
-    } catch (e) {
-      return say('Не получилось прочитать JSON', 'bad');
-    }
-    if (!d || typeof d !== 'object')
-      return say('Это не похоже на резервную копию календаря', 'bad');
-    const incoming = normalize({ days: d.days || d, tags: d.tags || [] });
-    // days that already have an entry here are kept as they are
-    let n = 0,
-      skipped = 0;
-    for (const [k, v] of Object.entries(incoming.days)) {
-      if (S.days[k]) skipped++;
-      else {
-        S.days[k] = v;
-        n++;
-      }
-    }
-    // marks used in the imported days join my list too
-    const used = Object.values(incoming.days).flatMap(x => x.t || []);
-    for (const t of [...incoming.tags, ...used])
-      if (!S.tags.includes(t) && S.tags.length < MAX_TAGS) S.tags.push(t);
-    say(
-      `Импортировано записей: ${n}` +
-        (skipped ? `. Пропущено ${skipped} — эти дни уже заполнены` : ''),
-      n ? 'ok' : ''
-    );
-    if (n || incoming.tags.length) commit();
   };
   let wipeArmed = 0;
   $('#wipe').onclick = () => {
