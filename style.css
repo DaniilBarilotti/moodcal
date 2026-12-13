@@ -429,8 +429,11 @@ button:disabled {
 .px {
   aspect-ratio: 1;
   border-radius: 3px;
-  background: var(--card);
   padding: 0;
+}
+/* an empty day; :where() keeps it weaker than the mood colours (.m1–.m5) */
+:where(.px) {
+  background: var(--card);
 }
 .px.x {
   visibility: hidden;
