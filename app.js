@@ -124,7 +124,7 @@
     tags: [],
     fields: { e: true, s: true, b: true }
   });
-  // Only plain strings and numbers are read from saved or imported data: anything else
+  // Only plain strings and numbers are read from saved or synced data: anything else
   // (objects, arrays, values with a tricky toString) is dropped instead of being converted.
   const num = x => (typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN);
   const str = x => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '');
@@ -1428,50 +1428,6 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  /* ВРЕМЕННО: перенос старых записей владельца из артефакта. Блок виден только по ссылке
-     с ?import (в Telegram — через временную кнопку меню, см. tools/telegram-setup.cjs).
-     Всё прочитанное проходит через normalize(): только числа и строки, уже заполненные дни
-     не трогаются. Удалить этот блок и #impWrap в index.html после переноса. */
-  if (new URLSearchParams(location.search).has('import')) {
-    $('#impWrap').hidden = false;
-    $('#impFile').onchange = async e => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      if (f.size > 2e6) return say('Файл слишком большой', 'bad');
-      $('#io').value = await f.text();
-      say('Файл прочитан — нажми «Перенести»');
-    };
-    $('#imp').onclick = () => {
-      let d;
-      try {
-        d = JSON.parse($('#io').value);
-      } catch (e) {
-        return say('Не получилось прочитать файл', 'bad');
-      }
-      if (!d || typeof d !== 'object' || Array.isArray(d))
-        return say('Это не похоже на резервную копию календаря', 'bad');
-      const incoming = normalize({ days: d.days, tags: d.tags || [] });
-      let n = 0,
-        skipped = 0;
-      for (const [k, v] of Object.entries(incoming.days)) {
-        if (S.days[k]) skipped++;
-        else {
-          S.days[k] = v;
-          n++;
-        }
-      }
-      const used = Object.values(incoming.days).flatMap(x => x.t || []);
-      for (const t of [...incoming.tags, ...used])
-        if (!S.tags.includes(t) && S.tags.length < MAX_TAGS) S.tags.push(t);
-      say(
-        `Перенесено записей: ${n}` +
-          (skipped ? `. Пропущено ${skipped} — эти дни уже заполнены` : ''),
-        n ? 'ok' : ''
-      );
-      if (n || incoming.tags.length) commit();
-    };
-  }
-
   let wipeArmed = 0;
   $('#wipe').onclick = () => {
     if (Date.now() - wipeArmed > 5000) {
