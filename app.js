@@ -124,35 +124,45 @@
     tags: [],
     fields: { e: true, s: true, b: true }
   });
-  const cleanTag = t =>
-    String(t ?? '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, MAX_TAG_LEN);
+  // Only plain strings and numbers are read from saved or imported data: anything else
+  // (objects, arrays, values with a tricky toString) is dropped instead of being converted.
+  const num = x => (typeof x === 'number' || typeof x === 'string' ? Number(x) : NaN);
+  const str = x => (typeof x === 'string' ? x : typeof x === 'number' ? String(x) : '');
+  const cleanTag = t => str(t).replace(/\s+/g, ' ').trim().slice(0, MAX_TAG_LEN);
+
+  // a real calendar date between 1970 and today (no 2026-02-31, no year 0001)
+  const isRealDate = k =>
+    /^(19[7-9]\d|2\d{3})-\d\d-\d\d$/.test(k) && key(parseKey(k)) === k && parseKey(k) <= TODAY;
 
   function cleanDay(v) {
-    if (!v || !(+v.m >= 1 && +v.m <= 5)) return null;
-    const o = { m: Math.round(+v.m) };
-    if (+v.e >= 1 && +v.e <= 5) o.e = Math.round(+v.e);
-    if (v.s != null && +v.s > 0 && +v.s <= 24) o.s = +v.s;
-    if (/^\d\d:\d\d$/.test(v.b || '')) o.b = v.b;
+    if (!v || typeof v !== 'object') return null;
+    const m = num(v.m),
+      e = num(v.e),
+      sl = num(v.s);
+    if (!(m >= 1 && m <= 5)) return null;
+    const o = { m: Math.round(m) };
+    if (e >= 1 && e <= 5) o.e = Math.round(e);
+    if (sl > 0 && sl <= 24) o.s = sl;
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(str(v.b))) o.b = v.b;
     if (Array.isArray(v.t)) {
-      const t = [...new Set(v.t.map(cleanTag).filter(Boolean))];
+      const t = [...new Set(v.t.map(cleanTag).filter(Boolean))].slice(0, MAX_TAGS);
       if (t.length) o.t = t;
     }
-    if (v.n) o.n = String(v.n).slice(0, MAX_NOTE);
-    if (v.x) o.x = true;
+    const n = str(v.n).slice(0, MAX_NOTE);
+    if (n) o.n = n;
+    if (v.x === true) o.x = true;
     return o;
   }
 
   function normalize(raw) {
     const s = blank();
     if (!raw || typeof raw !== 'object') return s;
-    s.u = +raw.u || 0;
+    s.u = num(raw.u) || 0;
     s.owner = typeof raw.owner === 'string' ? raw.owner : '';
-    const days = raw.days && typeof raw.days === 'object' ? raw.days : {};
+    const days =
+      raw.days && typeof raw.days === 'object' && !Array.isArray(raw.days) ? raw.days : {};
     for (const [k, v] of Object.entries(days)) {
-      if (!/^\d{4}-\d\d-\d\d$/.test(k)) continue;
+      if (!isRealDate(k)) continue;
       const d = cleanDay(v);
       if (d) s.days[k] = d;
     }
@@ -1427,14 +1437,28 @@
     } catch (e) {
       return say('Не получилось прочитать JSON', 'bad');
     }
+    if (!d || typeof d !== 'object')
+      return say('Это не похоже на резервную копию календаря', 'bad');
     const incoming = normalize({ days: d.days || d, tags: d.tags || [] });
-    const n = Object.keys(incoming.days).length;
-    Object.assign(S.days, incoming.days);
+    // days that already have an entry here are kept as they are
+    let n = 0,
+      skipped = 0;
+    for (const [k, v] of Object.entries(incoming.days)) {
+      if (S.days[k]) skipped++;
+      else {
+        S.days[k] = v;
+        n++;
+      }
+    }
     // marks used in the imported days join my list too
     const used = Object.values(incoming.days).flatMap(x => x.t || []);
     for (const t of [...incoming.tags, ...used])
       if (!S.tags.includes(t) && S.tags.length < MAX_TAGS) S.tags.push(t);
-    say(`Импортировано записей: ${n}`, n ? 'ok' : '');
+    say(
+      `Импортировано записей: ${n}` +
+        (skipped ? `. Пропущено ${skipped} — эти дни уже заполнены` : ''),
+      n ? 'ok' : ''
+    );
     if (n || incoming.tags.length) commit();
   };
   let wipeArmed = 0;
